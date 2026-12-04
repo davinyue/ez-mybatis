@@ -40,6 +40,7 @@ public class Merge implements SqlExpand {
         EzMybatisContent.addConverter(DbType.ORACLE, Merge.class, OracleMergeConverter.getInstance());
         EzMybatisContent.addConverter(DbType.DM, Merge.class, OracleMergeConverter.getInstance());
         EzMybatisContent.addConverter(DbType.POSTGRE_SQL, Merge.class, PostgreMergeConverter.getInstance());
+        EzMybatisContent.addConverter(DbType.GAUSSDB, Merge.class, PostgreMergeConverter.getInstance());
         EzMybatisContent.addConverter(DbType.SQL_SERVER, Merge.class, SqlServerMergeConverter.getInstance());
     }
 

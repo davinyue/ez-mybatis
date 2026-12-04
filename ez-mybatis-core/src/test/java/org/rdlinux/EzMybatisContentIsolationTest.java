@@ -92,6 +92,45 @@ public class EzMybatisContentIsolationTest {
         }
     }
 
+    /**
+     * 验证商业版 GaussDB 驱动和 PostgreSQL 驱动分别选择各自的方言。
+     */
+    @Test
+    public void shouldDetectGaussDbAndPostgreSqlSeparately() {
+        Configuration gaussDb = createDriverConfiguration("com.huawei.gaussdb.jdbc.Driver");
+        Configuration postgreSql = createDriverConfiguration("org.postgresql.Driver");
+        EzMybatisContent.init(new EzMybatisConfig(gaussDb));
+        EzMybatisContent.init(new EzMybatisConfig(postgreSql));
+
+        Assert.assertEquals(DbType.GAUSSDB, EzMybatisContent.getDbType(gaussDb));
+        Assert.assertEquals(DbType.POSTGRE_SQL, EzMybatisContent.getDbType(postgreSql));
+        Assert.assertNotSame(EzMybatisContent.getDbDialectProvider(gaussDb),
+                EzMybatisContent.getDbDialectProvider(postgreSql));
+    }
+
+    /**
+     * 验证接入 GaussDB 的应用仍可显式选择 PostgreSQL 方言。
+     */
+    @Test
+    public void shouldKeepExplicitPostgreSqlModeForGaussDbDriver() {
+        Configuration configuration = createDriverConfiguration("com.huawei.gaussdb.jdbc.Driver");
+        EzMybatisContent.init(createConfig(configuration, DbType.POSTGRE_SQL));
+
+        Assert.assertEquals(DbType.POSTGRE_SQL, EzMybatisContent.getDbType(configuration));
+    }
+
+    /**
+     * 创建只提供驱动类名的 MyBatis 配置，无需连接数据库。
+     *
+     * @param driverClassName JDBC 驱动类名
+     * @return MyBatis 配置
+     */
+    private Configuration createDriverConfiguration(String driverClassName) {
+        PooledDataSource dataSource = new PooledDataSource();
+        dataSource.setDriver(driverClassName);
+        return new Configuration(new Environment("test", new JdbcTransactionFactory(), dataSource));
+    }
+
     private EzMybatisConfig createConfig(Configuration configuration, DbType dbType) {
         EzMybatisConfig config = new EzMybatisConfig(configuration);
         config.setDbType(dbType);

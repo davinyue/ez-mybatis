@@ -4,7 +4,8 @@
 
 **轻量、类型安全、多数据库兼容的 MyBatis 增强框架。**
 
-> **兼容性提示**：Ez-MyBatis 支持 Spring Boot 2.x / 3.x，支持 MyBatis 与 MyBatis-Plus 两种生态。请根据项目栈选择对应 Starter 依赖。
+> **兼容性提示**：Ez-MyBatis 支持 Spring Boot 2.x / 3.x，支持 MyBatis 与 MyBatis-Plus 两种生态。请根据项目栈选择对应
+> Starter 依赖。
 
 ## 🚀 简介
 
@@ -28,7 +29,7 @@
 ## ✨ 特性
 
 - 🔧 **零侵入**：基于拦截器，无需改动现有 MyBatis 配置或 Mapper 接口即可逐步接入。
-- 📊 **多数据库支持**：MySQL、Oracle、达梦、PostgreSQL、SQL Server；亦可通过兼容配置支持其他国产数据库。
+- 📊 **多数据库支持**：MySQL、Oracle、达梦、PostgreSQL、SQL Server、GaussDB 商业版；亦可通过兼容配置支持其他国产数据库。
 - 🏷️ **JPA 注解支持**：`@Table`、`@Id`、`@Column`、`@Transient`、`@TypeHandler` 等常用注解开箱即用。
 - ⚡ **高性能通道**：提供 JDBC 直接操作 DAO（如 `JdbcInsertDao`、`JdbcUpdateDao`），大批量导入/更新/替换更高效。
 - 🎯 **类型安全 DSL**：全面支持 Lambda 风格 DSL 以构建 CRUD
@@ -40,21 +41,21 @@
 
 ## 📋 支持的数据库
 
-| 数据库        | 支持状态 | 备注          |
-|------------|------|-------------|
-| MySQL      | ✅    | 完全支持        |
-| Oracle     | ✅    | 完全支持        |
-| 达梦         | ✅    | 完全支持        |
-| PostgreSQL | ✅    | 完全支持        |
-| SQL Server | ✅    | 完全支持        |
-| 其他国产数据库    | ⚠️   | 需配置兼容的数据库类型 |
+| 数据库         | 支持状态 | 备注                                       |
+|-------------|------|------------------------------------------|
+| MySQL       | ✅    | 完全支持                                     |
+| Oracle      | ✅    | 完全支持                                     |
+| 达梦          | ✅    | 完全支持                                     |
+| PostgreSQL  | ✅    | 完全支持                                     |
+| SQL Server  | ✅    | 完全支持                                     |
+| GaussDB 商业版 | ✅    | 独立方言，已验证 GaussDB Kernel 507.0.T1（A 兼容模式） |
+| 其他国产数据库     | ⚠️   | 需配置兼容的数据库类型                              |
 
-Ez-MyBatis 会自动根据数据源的 Driver Class 识别数据库类型，通常情况下**无需手动配置**。对于无法自动识别的数据库（如高斯），可配置为兼容的类型（示例：配置为
-POSTGRE_SQL）：
+Ez-MyBatis 根据数据源的驱动类名自动识别数据库类型。当无法自动识别驱动类名时，或者需要显式选择方言时，例如mysql方言，可配置：
 
 ```yaml
 ez-mybatis:
-  db-type: POSTGRE_SQL
+  db-type: mysql
 ```
 
 ## 📋 快速开始
@@ -68,7 +69,7 @@ ez-mybatis:
 <dependency>
     <groupId>org.rdlinux</groupId>
     <artifactId>ez-mybatis-spring-boot-starter</artifactId>
-    <version>1.1.2.plus352</version>
+    <version>1.1.3.plus352</version>
 </dependency>
 ```
 
@@ -79,13 +80,14 @@ ez-mybatis:
 <dependency>
     <groupId>org.rdlinux</groupId>
     <artifactId>ez-mybatis-spring3-boot-starter</artifactId>
-    <version>1.1.2.plus352</version>
+    <version>1.1.3.plus352</version>
 </dependency>
 ```
 
 ### 动态物理表路由
 
-Ez-MyBatis 支持在 SQL 生成阶段动态决定物理表的 `schema`、`table name` 和 `partition`，适用于多租户、按年份分表或按月份分区等场景。动态路由只作用于 `DbTable` 和 `EntityTable`，不会作用于 `SqlTable`、`EzQueryTable` 等派生表。
+Ez-MyBatis 支持在 SQL 生成阶段动态决定物理表的 `schema`、`table name` 和 `partition`，适用于多租户、按年份分表或按月份分区等场景。动态路由只作用于
+`DbTable` 和 `EntityTable`，不会作用于 `SqlTable`、`EzQueryTable` 等派生表。
 
 实现 `DynamicTableResolver` 并返回 `PhysicalTableRoute`：
 
@@ -123,11 +125,13 @@ Resolver 返回值决定本次 SQL 的使用方式：
 return null;
 
 // 返回非空路由：三个字段整体生效；null 表示明确不使用 schema 和 partition
-return PhysicalTableRoute.of(null, "user_2026", null);
+        return PhysicalTableRoute.of(null,"user_2026",null);
 
 // DbTable 未指定 schema 和 partition 时，可以由路由器补充
-return PhysicalTableRoute.of(
-        "tenant_a", "user_2026", NormalPartition.of("p_2026"));
+return PhysicalTableRoute.
+
+of(
+        "tenant_a","user_2026",NormalPartition.of("p_2026"));
 ```
 
 合并规则如下：
@@ -147,9 +151,11 @@ EntityTable table = EntityTable.of(
         NormalPartition.of("p_fixed"));
 ```
 
-动态字段只允许作为数据库标识符使用，不能返回任意 SQL 片段。`partition` 应使用现有的 `Partition` 结构（如 `NormalPartition`、`SubPartition`），由当前数据库方言负责渲染。
+动态字段只允许作为数据库标识符使用，不能返回任意 SQL 片段。`partition` 应使用现有的 `Partition` 结构（如 `NormalPartition`、
+`SubPartition`），由当前数据库方言负责渲染。
 
-每个 MyBatis `Configuration` 只允许注册一个 `DynamicTableResolver`。如果存在多个 Spring Bean，Spring 初始化阶段会直接抛出异常；需要组合多个业务规则时，请显式实现一个组合 Resolver，并在组合逻辑中处理规则冲突。
+每个 MyBatis `Configuration` 只允许注册一个 `DynamicTableResolver`。如果存在多个 Spring Bean，Spring
+初始化阶段会直接抛出异常；需要组合多个业务规则时，请显式实现一个组合 Resolver，并在组合逻辑中处理规则冲突。
 
 非 Spring 项目可以手动注册：
 
@@ -157,7 +163,8 @@ EntityTable table = EntityTable.of(
 EzMybatisContent.setDynamicTableResolver(ezMybatisConfig, new UserTableResolver());
 ```
 
-Spring Boot 2.x 使用 `ez-mybatis-spring-boot-starter`，Spring Boot 3.x 使用 `ez-mybatis-spring3-boot-starter` 时，只要将 Resolver 注册为 Spring Bean，框架会自动完成注入。
+Spring Boot 2.x 使用 `ez-mybatis-spring-boot-starter`，Spring Boot 3.x 使用 `ez-mybatis-spring3-boot-starter` 时，只要将
+Resolver 注册为 Spring Bean，框架会自动完成注入。
 
 ---
 
