@@ -42,6 +42,7 @@ public class DynamicTableDialectTest {
     public void shouldRenderDynamicSchemaAndTableForAllDialects() {
         assertDynamicTable(DbType.MYSQL, "`tenant_schema`.`user_2026`");
         assertDynamicTable(DbType.POSTGRE_SQL, "\"tenant_schema\".\"user_2026\"");
+        assertDynamicTable(DbType.GAUSSDB, "\"tenant_schema\".\"user_2026\"");
         assertDynamicTable(DbType.SQL_SERVER, "\"tenant_schema\".\"user_2026\"");
         assertDynamicTable(DbType.ORACLE, "\"tenant_schema\".\"user_2026\"");
         assertDynamicTable(DbType.DM, "\"tenant_schema\".\"user_2026\"");

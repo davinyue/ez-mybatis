@@ -23,6 +23,7 @@ import org.rdlinux.ezmybatis.demo.ezlistener.SqlParamEncrypt;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.Collection;
+import java.util.Properties;
 
 /**
  * 所有数据库测试的公共基类。
@@ -40,19 +41,38 @@ public abstract class AbstractBaseTest {
      *
      * @param configResource MyBatis 配置文件资源路径
      * @param escapeKeyword  是否转义关键字
+     * @param mapRetKeyCasePolicy Map 结果键名策略
+     * @param tableNameCasePolicy 表名大小写策略
+     * @param columnNameCasePolicy 列名大小写策略
      */
     protected static void initSqlSessionFactory(String configResource, boolean escapeKeyword,
                                                 MapRetKeyCasePolicy mapRetKeyCasePolicy,
                                                 NameCasePolicy tableNameCasePolicy,
                                                 NameCasePolicy columnNameCasePolicy) {
-        Reader reader;
-        try {
-            reader = Resources.getResourceAsReader(configResource);
+        initSqlSessionFactory(configResource, escapeKeyword, mapRetKeyCasePolicy, tableNameCasePolicy,
+                columnNameCasePolicy, null);
+    }
+
+    /**
+     * 使用调用方传入的配置变量初始化测试 SqlSessionFactory。
+     *
+     * @param configResource MyBatis 配置文件资源路径
+     * @param escapeKeyword 是否转义关键字
+     * @param mapRetKeyCasePolicy Map 结果键名策略
+     * @param tableNameCasePolicy 表名大小写策略
+     * @param columnNameCasePolicy 列名大小写策略
+     * @param variables 解析配置文件时使用的变量
+     */
+    protected static void initSqlSessionFactory(String configResource, boolean escapeKeyword,
+                                                MapRetKeyCasePolicy mapRetKeyCasePolicy,
+                                                NameCasePolicy tableNameCasePolicy,
+                                                NameCasePolicy columnNameCasePolicy, Properties variables) {
+        Configuration configuration;
+        try (Reader reader = Resources.getResourceAsReader(configResource)) {
+            configuration = new XMLConfigBuilder(reader, null, variables).parse();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
-        XMLConfigBuilder parser = new XMLConfigBuilder(reader, null, null);
-        Configuration configuration = parser.parse();
         EzMybatisConfig ezMybatisConfig = new EzMybatisConfig(configuration);
         ezMybatisConfig.setEscapeKeyword(escapeKeyword);
         ezMybatisConfig.setMapRetKeyCasePolicy(mapRetKeyCasePolicy);

@@ -23,5 +23,9 @@ public enum DbType {
     /**
      * ms sql
      */
-    SQL_SERVER;
+    SQL_SERVER,
+    /**
+     * GaussDB数据库
+     */
+    GAUSSDB;
 }
